@@ -2,11 +2,10 @@
 <html lang="es-UY">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Remitos sin conductor · FAS</title>
+<title>Remitos sin conductor</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f3f1;color:#1f1f1f;font:1rem/1.5 "Segoe UI",Arial,sans-serif}header{background:#1f1f1f;color:white;border-bottom:4px solid #e86f18;padding:14px max(4vw,18px);display:flex;gap:16px;align-items:center}header strong{font-size:1.5rem;color:#ffb86b}main{max-width:1500px;margin:auto;padding:32px 4vw}h1{font-size:clamp(1.8rem,4vw,3rem);letter-spacing:-.04em;line-height:1.1;margin:0 0 8px}p{margin:0;color:#565656}.summary,.panel{background:white;border:1px solid #d8d5d1;border-radius:10px;padding:20px;margin-top:22px}.summary{border-left:5px solid #c65312;display:flex;align-items:center;gap:16px}.summary strong{font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums}.actions{margin-left:auto;text-align:right}.actions small{display:block;margin-top:4px}button,select,input{font:inherit;border:1px solid #bcb8b3;background:white;color:inherit;border-radius:5px;padding:8px 12px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{background:#fff2e6}button:disabled{cursor:wait;opacity:.65}.filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px}label{display:grid;gap:4px;font-weight:600;font-size:.9rem}select,input{min-width:155px;font-weight:400}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:center;padding:12px 9px;border-bottom:1px solid #e3e1de}th{background:#292929;color:white;font-size:.9rem}tbody tr:nth-child(even){background:#faf9f7}td:nth-child(2){font-weight:700}#status{margin:16px 0 8px}#error{color:#9a3011;font-weight:600;margin-top:10px}@media(max-width:650px){main{padding:24px 12px}.panel{padding:12px}.summary{flex-wrap:wrap}.actions{width:100%;margin:0;text-align:left}label{width:100%}}
+*{box-sizing:border-box}body{margin:0;background:#f4f3f1;color:#1f1f1f;font:1rem/1.5 "Segoe UI",Arial,sans-serif}main{max-width:1500px;margin:auto;padding:32px 4vw}h1{font-size:clamp(1.8rem,4vw,3rem);letter-spacing:-.04em;line-height:1.1;margin:0 0 8px}p{margin:0;color:#6b6b6b}.summary,.panel{background:white;border:1px solid #d8d5d1;border-radius:10px;padding:20px;margin-top:22px}.summary{border-left:5px solid #c65312;display:flex;align-items:center;gap:16px}.summary strong{color:#c65312;font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums}.actions{margin-left:auto;text-align:right}.actions small{display:block;margin-top:4px}button,select,input{font:inherit;border:1px solid #bcb8b3;background:white;color:inherit;border-radius:5px;padding:8px 12px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{background:#ffb86b}button:disabled{cursor:wait;opacity:.65}.filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px}label{display:grid;gap:4px;font-weight:600;font-size:.9rem}select,input{min-width:155px;font-weight:400}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:center;padding:12px 9px;border-bottom:1px solid #e3e1de}th{background:#1f1f1f;color:white;font-size:.9rem}tbody tr:nth-child(even){background:#faf9f7}td:nth-child(2){font-weight:700}#status{margin:16px 0 8px}#error{color:#9a3011;font-weight:600;margin-top:10px}@media(max-width:650px){main{padding:24px 12px}.panel{padding:12px}.summary{flex-wrap:wrap}.actions{width:100%;margin:0;text-align:left}label{width:100%}}
 </style>
-<header><strong>FAS</strong> Forestal Atlántico Sur</header>
 <main>
 <h1>Remitos sin conductor</h1>
 <p>Remitos de entrada · Últimos 15 días</p>
@@ -56,7 +55,10 @@ async function refresh() {
     const response = await fetch("/api/remitos-sin-conductor", { cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Error al actualizar.");
-    records = data.registros;
+    const ordenRemito = new Intl.Collator("es-UY", { numeric: true });
+    records = data.registros.slice().sort((a, b) =>
+      ordenRemito.compare(String(a.remito ?? ""), String(b.remito ?? ""))
+    );
     for (const key of filters) {
       const select = el(key);
       const previous = select.value;
@@ -65,7 +67,13 @@ async function refresh() {
       if (values.includes(previous)) select.value = previous;
     }
     el("total").textContent = data.cantidadRegistros;
-    el("updated").textContent = "Datos al " + new Date(data.actualizado).toLocaleString("es-UY", { timeZone: "America/Montevideo" });
+    const formato = new Intl.DateTimeFormat("es-UY", {
+      timeZone: "America/Montevideo", day: "2-digit", month: "2-digit",
+      year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
+    const partes = Object.fromEntries(formato.formatToParts(new Date(data.actualizado))
+      .map(({ type, value }) => [type, value]));
+    el("updated").textContent = `Actualizado: ${partes.day}/${partes.month}/${partes.year} ${partes.hour}:${partes.minute}`;
     el("error").textContent = "";
     render();
   } catch (error) {
